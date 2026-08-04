@@ -4,13 +4,23 @@
 # (videti build/windows/README.md za pripremu okruženja):
 #   bash build/windows/build.sh
 #
-# Za razliku od Linux build.sh, ovde se NE pravi python venv — MSYS2
-# MinGW64 Python VEĆ dolazi sa GTK3/PyGObject instaliranim preko pacman-a
-# (videti README.md), pa je dovoljno instalirati preostale pip pakete
-# direktno u taj Python.
+# MSYS2 MinGW64 Python je (kao i sistemski Python na Linux-u) "externally
+# managed" (PEP 668) — direktan `pip install` odbija sa greškom. Zato se
+# ovde, isto kao u Linux build.sh, pravi venv sa --system-site-packages,
+# da PyInstaller i dalje vidi pacman-instalirani GTK3/PyGObject, a pip
+# može da instalira pymupdf/pyinstaller bez greške.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+VENV_DIR=".build-venv-windows"
+if [ ! -d "$VENV_DIR" ]; then
+    python -m venv --system-site-packages "$VENV_DIR"
+fi
+if [ -f "$VENV_DIR/Scripts/activate" ]; then
+    source "$VENV_DIR/Scripts/activate"
+else
+    source "$VENV_DIR/bin/activate"
+fi
 pip install --upgrade pip
 pip install -r requirements.txt pyinstaller
 

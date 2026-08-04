@@ -41,7 +41,7 @@ python3 gui.py
 Skripte u `build/` prave samostalan fajl preko PyInstaller-a:
 
 - `build/linux/build.sh` — Linux (testirano)
-- `build/windows/build.bat` — Windows (priprema/skripta, zahteva MSYS2
+- `build/windows/build.sh` — Windows (priprema/skripta, zahteva MSYS2
   GTK3 okruženje — videti `build/windows/README.md`, NIJE testirano na
   pravoj Windows mašini)
 

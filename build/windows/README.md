@@ -17,10 +17,9 @@ sistemski GTK kao na Linux-u) — standardan način je preko **MSYS2**
              mingw-w64-x86_64-gtk3 \
              mingw-w64-x86_64-python-pillow
    ```
-4. U tom istom MinGW64 terminalu:
-   ```
-   pip install pymupdf numpy pyinstaller
-   ```
+
+Ne treba ništa dalje instalirati preko pip-a ručno — build skripta (dole)
+sama pravi venv i instalira pymupdf/numpy/pyinstaller u njega.
 
 ## Build
 
@@ -28,13 +27,21 @@ Iz korena repozitorijuma, u MSYS2 MinGW64 terminalu:
 ```
 bash build/windows/build.sh
 ```
-(isti pristup kao Linux build — PyInstaller `--onefile --windowed`, samo
-pokrenut unutar MinGW64 Python-a koji već ima GTK3/PyGObject).
+Skripta pravi Python venv (`.build-venv-windows`) sa
+`--system-site-packages` (da vidi pacman-instalirani GTK3/PyGObject) i u
+njemu instalira pymupdf/numpy/pyinstaller preko pip-a, pa pokreće
+PyInstaller `--onefile --windowed`.
 
 Rezultat: `build/windows/dist/PortBvPdf.exe`
 
 ## Poznati rizici (nije provereno)
 
+- MinGW64 Python je "externally managed" (PEP 668) — direktan
+  `pip install` van venv-a baca grešku `externally-managed-environment`.
+  Zato build skripta koristi venv (videti gore) — ako se i dalje javi ova
+  greška, proveriti da li je `python -m venv` uspeo da napravi
+  `.build-venv-windows` (obrisati direktorijum i pokušati ponovo ako je
+  ostao nepotpun iz prekinutog prethodnog pokušaja).
 - PyInstaller hook za PyGObject na MinGW64 Python-u ume da propusti neke
   GTK "typelib"/ikone/teme fajlove — ako se aplikacija pokrene ali GUI
   izgleda "golo" (bez teme/ikonica) ili baci grešku o `Gtk` tipelib-u,
