@@ -21,7 +21,6 @@ if [ -f "$VENV_DIR/Scripts/activate" ]; then
 else
     source "$VENV_DIR/bin/activate"
 fi
-pip install --upgrade pip
 pip install -r requirements.txt pyinstaller
 
 pyinstaller --noconfirm --onefile --windowed --name PortBvPdf \
