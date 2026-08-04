@@ -1,0 +1,16 @@
+PyMuPDF>=1.24
+numpy>=1.26
+
+# NAPOMENA: GTK3 (PyGObject/gi, pycairo) NIJE ovde jer se najpouzdanije
+# instalira preko sistemskog paket menadžera, ne preko pip-a:
+#
+#   Debian/Ubuntu/Mint:
+#     sudo apt install python3-gi gir1.2-gtk-3.0 python3-gi-cairo
+#
+#   Fedora:
+#     sudo dnf install python3-gobject gtk3
+#
+#   Arch:
+#     sudo pacman -S python-gobject gtk3
+#
+# Za Windows build videti build/windows/README.md

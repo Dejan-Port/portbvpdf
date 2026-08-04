@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+venv/
+.build-venv-linux/
+.build-venv-windows/
+dist/
+build/*/dist/
+build/*/work/
+*.spec.bak
+
+# Dekompilovani izvor tuđe aplikacije (BoardViewer.exe) — korišćen samo za
+# istraživanje formata (videti tvw_parser.py docstring), nije naš kod i
+# ne ide u ovaj repo.
+decompiled/
+
+# lokalni podaci korisnika (poslednji direktorijum otvaranja)
+.config/
