@@ -15,11 +15,17 @@ sistemski GTK kao na Linux-u) — standardan način je preko **MSYS2**
              mingw-w64-x86_64-python-pip \
              mingw-w64-x86_64-python-gobject \
              mingw-w64-x86_64-gtk3 \
-             mingw-w64-x86_64-python-pillow
+             mingw-w64-x86_64-python-pillow \
+             mingw-w64-x86_64-python-numpy
    ```
+   (`numpy` se instalira preko pacman-a, ne preko pip-a — MSYS2 Python nema
+   isti "platform tag" kao standardni Windows Python pa pip ume da pokuša
+   da ga kompajlira iz izvora umesto da uzme gotov wheel; pacman paket to
+   zaobilazi.)
 
 Ne treba ništa dalje instalirati preko pip-a ručno — build skripta (dole)
-sama pravi venv i instalira pymupdf/numpy/pyinstaller u njega.
+sama pravi venv, uzima PyMuPDF preko trika opisanog ispod, i instalira
+pyinstaller.
 
 ## Build
 
@@ -36,6 +42,18 @@ Rezultat: `build/windows/dist/PortBvPdf.exe`
 
 ## Poznati rizici (nije provereno)
 
+- **PyMuPDF nema mingw64 pacman paket**, a MSYS2 Python prijavljuje drugačiji
+  "platform tag" (mingw) od standardnog win_amd64 CPython-a, pa običan
+  `pip install pymupdf` na ovom Python-u ne nalazi gotov wheel i pokušava
+  da ga kompajlira iz izvora — što upada u beskonačnu petlju (cmake/ninja/
+  swig pokušavaju da izgrade jedni druge) jer ni njima nema gotovih
+  wheel-ova za ovaj tag. Build skripta zato ručno preuzima zvanični
+  win_amd64 wheel (cp310-abi3, forward-kompatibilan i sa novijim Python
+  verzijama) i instalira ga direktno, zaobilazeći proveru tag-a. Ovo je
+  eksperimentalno — ako pri pokretanju aplikacije `import fitz`
+  (PyMuPDF) baci grešku o nedostajućem DLL-u, verovatno treba instalirati
+  [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist),
+  pošto je taj wheel kompajliran sa MSVC, ne MinGW toolchain-om.
 - MinGW64 Python je "externally managed" (PEP 668) — direktan
   `pip install` van venv-a baca grešku `externally-managed-environment`.
   Zato build skripta koristi venv (videti gore) — ako se i dalje javi ova

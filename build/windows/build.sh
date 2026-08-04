@@ -21,6 +21,20 @@ if [ -f "$VENV_DIR/Scripts/activate" ]; then
 else
     source "$VENV_DIR/bin/activate"
 fi
+# PyMuPDF nema mingw64 pacman paket, a pokušaj da ga pip sam kompajlira iz
+# izvora upada u beskonačnu petlju (cmake/ninja/swig pokušavaju da izgrade
+# jedni druge) — jer MSYS2-ov Python prijavljuje drugačiji "platform tag"
+# (mingw) od standardnog win_amd64 CPython-a za koji PyMuPDF objavljuje
+# gotove wheel-ove. Zato se ovde ručno preuzima zvanični win_amd64 wheel
+# (cp310-abi3, forward-kompatibilan i sa novijim Python verzijama) i
+# instalira direktno, zaobilazeći proveru tag-a.
+PYMUPDF_WHEEL_DIR="$(mktemp -d)"
+pip download --no-deps --only-binary=:all: \
+    --python-version 310 --implementation cp --abi cp310 --platform win_amd64 \
+    -d "$PYMUPDF_WHEEL_DIR" "pymupdf>=1.24"
+pip install --no-deps --force-reinstall "$PYMUPDF_WHEEL_DIR"/pymupdf-*.whl
+rm -rf "$PYMUPDF_WHEEL_DIR"
+
 pip install -r requirements.txt pyinstaller
 
 pyinstaller --noconfirm --onefile --windowed --name PortBvPdf \
