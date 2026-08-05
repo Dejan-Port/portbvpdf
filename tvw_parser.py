@@ -189,6 +189,13 @@ def _read_part(data: bytes, pos: int):
     x0, y0, x1, y1, posx, posy, rotation = ints[:7]
     p += 44
 
+    # TVW X-osa je ogledalski obrnuta u odnosu na konvenciju koju koriste
+    # bvr/gencad parseri i gui.py renderer (potvrđeno vizuelno — levo/desno
+    # bilo obrnuto i na Top i na Bottom prikazu). Negiramo ovde, na izvoru,
+    # da sve nizvodno (bbox poredjenja, pin pozicije) radi bez daljih izmena.
+    x0, x1 = -x1, -x0
+    posx = -posx
+
     if p >= len(data):
         return None
     has_strings = data[p]
@@ -351,6 +358,7 @@ def _try_pad(data: bytes, pos: int, num_nets: int):
         return None
     if not (-3000000 < posx < 3000000 and -3000000 < posy < 3000000):
         return None
+    posx = -posx  # ista X-osa korekcija kao u _read_part (vidi napomenu tamo)
     flag1 = data[pos + 16]
     has_dim = data[pos + 17]
     if flag1 not in (0, 1) or has_dim not in (0, 1):
