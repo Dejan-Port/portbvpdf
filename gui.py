@@ -900,12 +900,12 @@ class BoardviewApp(Gtk.Window):
         notebook.set_size_request(260, -1)
 
         self.pin_store = Gtk.ListStore(str, str, str)  # broj, ime, mreza
-        pin_view = Gtk.TreeView(model=self.pin_store)
+        self.pin_view = Gtk.TreeView(model=self.pin_store)
         for idx, title in enumerate(["Pin #", "Ime", "Mreža"]):
-            pin_view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=idx))
-        pin_view.connect("row-activated", self.on_pin_row_activated)
+            self.pin_view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=idx))
+        self.pin_view.connect("row-activated", self.on_pin_row_activated)
         pin_scroll = Gtk.ScrolledWindow()
-        pin_scroll.add(pin_view)
+        pin_scroll.add(self.pin_view)
         notebook.append_page(pin_scroll, Gtk.Label(label="Pin"))
 
         self.net_store = Gtk.ListStore(str, str, str)  # mreza, komponenta, pin
@@ -1071,17 +1071,13 @@ class BoardviewApp(Gtk.Window):
         self.on_part_selected(part, pin, search_pdf=False)
 
     def on_part_selected(self, part, pin=None, search_pdf=True):
-        # Ako izabrani PIN ima poznatu mrežu (net), PDF pretraga ide po
-        # IMENU MREŽE (npr. "GND", "USB_DP") — to je tekst koji stvarno
-        # stoji pored voda/pina u šemi. Bez pina (ili pin bez mreže) pada
-        # nazad na ime KOMPONENTE (refdes) — pin BROJEVI ("1","2"...) se
-        # namerno nikad ne pretražuju, prekratki/generički za šemu.
+        # PDF pretraga i dalje ide po imenu KOMPONENTE (refdes) — pin imena
+        # su obično kratka ("1","2",...), nisu korisna za pretragu šeme.
         # search_pdf=False kad je selekcija DOŠLA IZ same šeme (klik na
         # PDF) — tada NE sme ponovo da skoči/pretražuje šemu, samo da
         # ažurira ploču/Pin/Net (inače bi korisniku "pobegao" prikaz sa
         # mesta na koje je upravo kliknuo).
-        search_target = pin.net if (pin is not None and pin.net) else part.name
-        found = self.pdf_panel.goto_and_highlight(search_target) if search_pdf else True
+        found = self.pdf_panel.goto_and_highlight(part.name) if search_pdf else True
         pin_txt = f".{pin.name}" if pin is not None else ""
         msg = f"Izabrano: {part.name}{pin_txt}"
         if part.value:
@@ -1089,13 +1085,26 @@ class BoardviewApp(Gtk.Window):
         if pin is not None and pin.net:
             msg += f"  (mreža: {pin.net})"
         if search_pdf:
-            msg += f"  → '{search_target}' nađeno u šemi" if found else f"  → '{search_target}' NIJE nađeno u šemi"
+            msg += "  → nađeno u šemi" if found else "  → NIJE nađeno u šemi"
         self.status_label.set_text(msg)
         self._update_match_label()
 
         self.pin_store.clear()
+        selected_iter = None
         for p in part.pins:
-            self.pin_store.append([p.number, p.name, p.net])
+            it = self.pin_store.append([p.number, p.name, p.net])
+            if p is pin:
+                selected_iter = it
+
+        # Obeleži u Pin listi red koji odgovara trenutno izabranom pinu na
+        # ploči — pre je samo ploča pokazivala selekciju, lista ne.
+        if selected_iter is not None:
+            selection = self.pin_view.get_selection()
+            selection.select_iter(selected_iter)
+            path = self.pin_store.get_path(selected_iter)
+            self.pin_view.scroll_to_cell(path, use_align=True, row_align=0.5)
+        else:
+            self.pin_view.get_selection().unselect_all()
 
         # Net tab prati mrežu SAMO izabranog pina (ne sve pinove komponente)
         # ako je konkretan pin poznat — fokusiraniji prikaz.
