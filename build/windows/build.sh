@@ -28,11 +28,21 @@ fi
 # gotove wheel-ove. Zato se ovde ručno preuzima zvanični win_amd64 wheel
 # (cp310-abi3, forward-kompatibilan i sa novijim Python verzijama) i
 # instalira direktno, zaobilazeći proveru tag-a.
+# `pip install` ne prihvata ovaj wheel jer proverava da li se "tag" u
+# imenu fajla poklapa sa trenutnim interpreterom (mingw != win_amd64), i
+# to odbijanje nema pip flag da se zaobiđe za install (samo za download).
+# Zato se wheel (koji je samo zip arhiva) ručno raspakuje direktno u
+# site-packages, potpuno mimo pip-ove provere.
 PYMUPDF_WHEEL_DIR="$(mktemp -d)"
 pip download --no-deps --only-binary=:all: \
     --python-version 310 --implementation cp --abi cp310 --platform win_amd64 \
     -d "$PYMUPDF_WHEEL_DIR" "pymupdf>=1.24"
-pip install --no-deps --force-reinstall "$PYMUPDF_WHEEL_DIR"/pymupdf-*.whl
+SITE_PACKAGES="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+python -c "
+import glob, sys, zipfile
+wheel = glob.glob(sys.argv[1] + '/pymupdf-*.whl')[0]
+zipfile.ZipFile(wheel).extractall(sys.argv[2])
+" "$PYMUPDF_WHEEL_DIR" "$SITE_PACKAGES"
 rm -rf "$PYMUPDF_WHEEL_DIR"
 
 pip install -r requirements.txt pyinstaller
