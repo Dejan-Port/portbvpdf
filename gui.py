@@ -1071,13 +1071,17 @@ class BoardviewApp(Gtk.Window):
         self.on_part_selected(part, pin, search_pdf=False)
 
     def on_part_selected(self, part, pin=None, search_pdf=True):
-        # PDF pretraga i dalje ide po imenu KOMPONENTE (refdes) — pin imena
-        # su obično kratka ("1","2",...), nisu korisna za pretragu šeme.
+        # Ako izabrani PIN ima poznatu mrežu (net), PDF pretraga ide po
+        # IMENU MREŽE (npr. "GND", "USB_DP") — to je tekst koji stvarno
+        # stoji pored voda/pina u šemi. Bez pina (ili pin bez mreže) pada
+        # nazad na ime KOMPONENTE (refdes) — pin BROJEVI ("1","2"...) se
+        # namerno nikad ne pretražuju, prekratki/generički za šemu.
         # search_pdf=False kad je selekcija DOŠLA IZ same šeme (klik na
         # PDF) — tada NE sme ponovo da skoči/pretražuje šemu, samo da
         # ažurira ploču/Pin/Net (inače bi korisniku "pobegao" prikaz sa
         # mesta na koje je upravo kliknuo).
-        found = self.pdf_panel.goto_and_highlight(part.name) if search_pdf else True
+        search_target = pin.net if (pin is not None and pin.net) else part.name
+        found = self.pdf_panel.goto_and_highlight(search_target) if search_pdf else True
         pin_txt = f".{pin.name}" if pin is not None else ""
         msg = f"Izabrano: {part.name}{pin_txt}"
         if part.value:
@@ -1085,7 +1089,7 @@ class BoardviewApp(Gtk.Window):
         if pin is not None and pin.net:
             msg += f"  (mreža: {pin.net})"
         if search_pdf:
-            msg += "  → nađeno u šemi" if found else "  → NIJE nađeno u šemi"
+            msg += f"  → '{search_target}' nađeno u šemi" if found else f"  → '{search_target}' NIJE nađeno u šemi"
         self.status_label.set_text(msg)
         self._update_match_label()
 
